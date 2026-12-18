@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+from . import __version__
+
 TOPICS: dict[str, str] = {
     "overview": (
-        "Origin MCP Universal (v0.1.1) drives a local Origin 2026b on Windows. "
+        f"Origin MCP Universal (v{__version__}) drives a local Origin 2026b on Windows. "
         "Typical flow: origin_import_table -> origin_inspect_worksheet -> origin_plot "
         "-> origin_inspect_graph -> origin_style_graph/origin_style_plot -> origin_view_graph "
         "-> origin_export_graph -> origin_save_project. "

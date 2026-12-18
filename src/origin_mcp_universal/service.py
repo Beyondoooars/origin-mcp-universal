@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from . import __version__
-from .config import call_timeout_s, preview_dir
+from .config import call_timeout_s, preview_dir, preview_keep_count, prune_preview_dir
 from .data_io import load_table, table_values
 from .engine import OriginEngine, PLOT_TYPE_CODES
 from .errors import ToolError
@@ -105,6 +105,7 @@ class OriginService:
             "python_version": sys.version.split()[0],
             "platform": platform.platform(),
             "call_timeout_seconds": call_timeout_s(),
+            "preview_keep_count": preview_keep_count(),
             "allowed_roots": [str(p) for p in allowed_roots()],
             "abandoned_lock_count": self.worker.abandoned_count,
         })
@@ -264,6 +265,7 @@ class OriginService:
         info = self._call(lambda: self.engine.export_graph(
             graph=graph, file_path=str(path), fmt="png", width=int(width), overwrite=True,
         ), label="origin_view_graph")
+        prune_preview_dir(directory=path.parent)
         info["image_attached"] = True
         return info, str(path)
 

@@ -1,6 +1,6 @@
 # Origin MCP Universal
 
-**v0.1.1 · Windows · 通用 Origin MCP**
+**v0.2.0 · Windows · 通用 Origin MCP**
 
 GitHub 仓库：<https://github.com/Beyondoooars/origin-mcp-universal>
 
@@ -17,23 +17,36 @@ GitHub 仓库：<https://github.com/Beyondoooars/origin-mcp-universal>
 - 改坐标轴标题/范围/刻度类型（linear、log10）、显示或隐藏图例；改曲线颜色、线宽、符号大小。
 - 导出 PNG / PDF / SVG。width 对三种格式都生效：PNG 是像素宽度；SVG 写入 `width` 属性；PDF 按 300 dpi 换算页面尺寸（width=600 → 144 pt）。PDF/SVG 只校验文件头。
 - 把真实 Origin 图内嵌回 MCP 结果预览；保存并重新打开 `.opju` 验证。
-- 所有输出是统一的 `{ok: true, data: ...}` 或 `{ok: false, error: {code, message, recoverable, next_actions, details?}}`。写操作之后都做读回/文件检查；不拿“调用没报错”当成功。
+- 所有输出是统一的 `{ok: true, data: ...}` 或 `{ok: false, error: {code, message, recoverable, next_actions, details?}}`；失败同时在 MCP 协议层标记 `isError: true`。全部 12 个工具提供 `ToolAnnotations` 与字段级 JSON Schema 描述。写操作之后都做读回/文件检查；不拿“调用没报错”当成功。
 
 **不在 v0.1 范围**：3D/曲面、矩阵、非线性拟合/统计分析、批处理脚本、任意 LabTalk 执行、字体/图例排版细节、样式模板。曲线样式目前限一个图层内整条曲线，不支持按点设色等高级设置。
 
 ## 安装与运行
 
-先决条件：Windows、已安装且至少有可用授权的桌面版 Origin 2026b、项目自带虚拟环境（不需要改动全局 Python）。
+先决条件：Windows、已安装且至少有可用授权的桌面版 Origin 2026b、使用隔离虚拟环境或 `uv tool` 运行（不需要改动全局 Python）。
+
+### 推荐方式：用 `uv tool install` 独立托管运行态
+
+```powershell
+# 从本地源码目录安装为独立托管工具（不含开发测试依赖，与源码开发解耦）
+uv tool install --python 3.13 .\origin-mcp-universal
+# 后续修改源码后平滑升级：
+# uv tool install --reinstall --python 3.13 .\origin-mcp-universal
+
+origin-mcp-universal --version   # 0.2.0
+origin-mcp-universal --doctor    # 连接 Origin 并打印实际状态
+```
+
+### 开发与测试环境：`uv sync`
 
 ```powershell
 cd origin-mcp-universal
-uv venv .venv --python 3.13
-uv pip install --python .venv\Scripts\python.exe -e .
-.venv\Scripts\origin-mcp-universal.exe --version   # 0.1.1
+uv sync --python 3.13
+.venv\Scripts\origin-mcp-universal.exe --version   # 0.2.0
 .venv\Scripts\origin-mcp-universal.exe --doctor    # 连接 Origin 并打印实际状态
 ```
 
-依赖：`mcp>=1.9.4,<2`、`pydantic>=2.10,<2.12`、`pandas`、`openpyxl`、`xlrd`、`pillow`、`originpro>=1.1.15,<1.2`、`pywin32`。本项目虚拟环境实测：mcp 1.9.4、pydantic 2.11.10、originpro 1.1.15、Python 3.13.13；完整版本快照见 [requirements-tested.txt](requirements-tested.txt)。
+依赖：`mcp>=1.25,<2`、`pydantic>=2.10,<3`、`pandas`、`openpyxl`、`xlrd`、`pillow`、`originpro>=1.1.15,<1.2`、`pywin32`。锁定文件见 [uv.lock](uv.lock)，运行依赖快照见 [requirements-tested.txt](requirements-tested.txt)（实测环境：mcp 1.30.0、pydantic 2.14.4、originpro 1.1.15、Python 3.13.13）。
 
 任何 MCP 客户端只要支持 **stdio**，把启动命令指向该可执行文件、不需要参数即可发现 12 个 `origin_*` 工具（工具名可能被客户端加上服务前缀）。本服务只提供 tools，不提供 resources/prompts。
 
@@ -45,7 +58,7 @@ uv pip install --python .venv\Scripts\python.exe -e .
 {
   "mcpServers": {
     "origin-mcp-universal": {
-      "command": "C:\\path\\to\\origin-mcp-universal\\.venv\\Scripts\\origin-mcp-universal.exe",
+      "command": "C:\\Users\\<you>\\.local\\bin\\origin-mcp-universal.exe",
       "args": [],
       "env": {
         "ORIGIN_MCP_CALL_TIMEOUT": "300"
@@ -55,7 +68,7 @@ uv pip install --python .venv\Scripts\python.exe -e .
 }
 ```
 
-也可以直接通过虚拟环境里的 Python 启动：`python -m origin_mcp_universal`。建议将客户端侧的工具调用超时设为 `>= 300` 秒，以便首次启动 Origin 或导出大图时有充足余量。
+也可以指向项目 `.venv\Scripts\origin-mcp-universal.exe` 或直接通过虚拟环境里的 Python 启动：`python -m origin_mcp_universal`。建议将客户端侧的工具调用超时与 `ORIGIN_MCP_CALL_TIMEOUT` 同步设为 `>= 300` 秒，以便首次启动 Origin 或导出大图时有充足余量。
 
 **可选 Skill**：仓库自带一份通用操作指南 [skills/origin-plotting/SKILL.md](skills/origin-plotting/SKILL.md)，可按所用客户端的 Skill 机制导入或链接，用于指导模型按步骤调用工具、何时先征求确认以及如何判完成。
 
@@ -66,6 +79,7 @@ uv pip install --python .venv\Scripts\python.exe -e .
 | `ORIGIN_MCP_ALLOWED_ROOTS` | 未设置（不限制） | 只允许指定根目录下的输入和输出路径；Windows 多个路径用 `;` 分隔。 |
 | `ORIGIN_MCP_CALL_TIMEOUT` | `120` 秒 | 单个 Origin 调用的内部等待上限，可在客户端的 `env` 配置中调整（如 `300`）。 |
 | `ORIGIN_MCP_STATE_DIR` | `%LOCALAPPDATA%\origin-mcp-universal` | 日志和 `preview/` 预览图所在目录。 |
+| `ORIGIN_MCP_PREVIEW_KEEP` | `50` | `preview/` 目录自动保留的最新预览 PNG 数量上限；设为 `0` 关闭自动清理。 |
 | `ORIGIN_MCP_LOG_LEVEL` | `INFO` | 日志级别。 |
 
 ## 12 个工具
@@ -101,22 +115,22 @@ uv pip install --python .venv\Scripts\python.exe -e .
 
 | 检查 | 结果 |
 |---|---|
-| 离线单元测试（数据读取、路径守卫、信封、串行 worker、工具注册；v0.1.1 起加上用模拟 Origin 对象覆盖 engine 的样式校验、曲线枚举、替换/导入回滚、保存校验、重连、遗弃锁、事件循环不阻塞） | **47 passed**（1 条 Pydantic/Settings warning） |
+| 离线单元测试（数据读取、路径守卫、信封、串行 worker、工具注册、ToolAnnotations / JSON Schema / `isError` 语义、预览图滚动清理、模拟 Origin 引擎校验与回滚） | **49 passed**（0 warning） |
 | 真机一次会话全流程：CSV → import → inspect → plot → inspect → style_graph → style_plot → view → export PNG → save OPJU，再独立 reopen | **通过**；Origin 10.350229；图 Graph1 / Acceptance131；1200×850 PNG、26224 B OPJU（本次），再次打开后图、轴标题、范围、color #0072b2、线宽 2.0、符号 7.5 都还在 |
-| 官方 Python MCP SDK 的真实 stdio 冒烟 | **通过**；恰好 12 个工具；`origin_help`、`origin_status`、`origin_view_graph`（text+image 两块）、`origin_inspect_graph` |
-| Origin 控制台入口 --version / --doctor | **通过**；0.1.1 / connected: true（v0.1.1 复验） |
+| 官方 Python MCP SDK 的真实 stdio 冒烟 | **通过**；恰好 12 个工具（含 `ToolAnnotations`）；`origin_help`、错误调用 `isError=True`、`origin_status`、`origin_view_graph`（text+image 两块） |
+| Origin 控制台入口 --version / --doctor | **通过**；0.2.0 / connected: true（v0.2.0 复验） |
 
 可核查文件： [验收摘要](examples/basic/acceptance_summary.json)、[样例 CSV](examples/basic/iv.csv)、[最终 PNG](examples/basic/iv_curve.png)。
 
 
-## 已知限制（v0.1.1）
+## 已知限制（v0.2.0）
 
 - **曲线对象偶发读不全（根因未定）**：曾在反复探测中见到 Origin 报告的曲线数为 1、集合枚举却返回 0 条，之后未再复现。v0.1.1 起 `origin_inspect_graph` 的 `plot_count` 是 Origin 报告的数，`enumerated_plot_count`、`plots_complete` 和枚举异常会如实给出；枚举不全时尝试逐项读取并校验（只用于只读元数据），`origin_style_plot` 仍返回 `plot_metadata_unavailable` 且**不修改**。页面级操作（status / view / export / save）不受影响。遇到时：保存工程 → 在 Origin 重新打开 → 再逐条改样式。
 - **重负载后坐标轴范围可能不生效（机制未定）**：压测中见过一次。现在会返回 `style_not_applied`，`details.axis_rescale` 给出 Origin 的轴重缩放模式供排查。
 - PDF/SVG 只校验文件头，不解析版式；6 条各 1 万点的曲线导出 SVG 约 12 MB/个。
 - Windows 专属，且 Origin 是交互应用；有未处理对话框时可能触发 `origin_timeout`。超时是可能仍在 Origin 执行的不可取消 COM 调用；在它结束前，后续调用会排队（错误里的 `details.running_job` 指出是哪个调用）。
 - Origin 被关闭后重开的自动重连只有离线测试，未在真机上关闭 Origin 验证。
-- `origin_view_graph` 的预览 PNG 留在状态目录的 `preview/` 下，不自动清理。
+- `origin_view_graph` 的预览 PNG 保存在状态目录的 `preview/` 下，默认仅保留最新 50 张（可通过 `ORIGIN_MCP_PREVIEW_KEEP` 调整，设为 `0` 关闭自动清理）。
 - 导入时文本列不改列的 X/Y 属性，沿用 Origin 默认；是否会出现两个 X 列未验证。
 - 其他 Origin 版本及其他第三方 MCP 客户端未逐一做端到端验收。
 - `origin_import_table` 的工作簿短名由 Origin 生成（可能截短），**以返回的 `workbook`/`graph` 为准**。为了可直接用长名，服务在写入后显式设置工作簿的 long name 并以实际读回值返回。超过 80 字符的名字会截短并带 warning。
@@ -133,7 +147,7 @@ uv pip install --python .venv\Scripts\python.exe -e .
 - [service.py](src/origin_mcp_universal/service.py)：参数校验、路径检查、业务编排。
 - [engine.py](src/origin_mcp_universal/engine.py)：Origin COM / originpro 调用、实读回读。
 - [worker.py](src/origin_mcp_universal/worker.py) + [locks.py](src/origin_mcp_universal/locks.py)：专用线程和跨进程互斥。
-- [tests/](tests/)：47 个离线单元测试。
+- [tests/](tests/)：49 个离线单元测试。
 
 ## 许可
 

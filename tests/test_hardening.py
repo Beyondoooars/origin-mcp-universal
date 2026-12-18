@@ -83,8 +83,10 @@ def test_tools_run_off_the_event_loop(monkeypatch):
         return loop_thread, fast, fast_done, slow_result
 
     loop_thread, fast, fast_done, slow_result = asyncio.run(scenario())
-    assert json.loads(fast[0].text)["ok"] is True
-    assert json.loads(slow_result[0].text)["ok"] is True
+    assert fast.isError is False
+    assert slow_result.isError is False
+    assert json.loads(fast.content[0].text)["ok"] is True
+    assert json.loads(slow_result.content[0].text)["ok"] is True
     assert fast_done < 0.15  # help answered while status was still blocking
     assert loop_thread not in stub.threads
 
@@ -99,3 +101,25 @@ def test_export_path_with_labtalk_substitution_is_refused(tmp_path):
         assert ei.value.code == "unsupported_path_character"
     finally:
         svc.close()
+
+
+def test_prune_preview_dir_keeps_newest_pngs_and_ignores_other_files(tmp_path):
+    from origin_mcp_universal.config import prune_preview_dir
+
+    keep_note = tmp_path / "notes.txt"
+    keep_note.write_text("do not delete", encoding="utf-8")
+    pngs = []
+    for i in range(6):
+        p = tmp_path / f"Graph1_{1000 + i}.png"
+        p.write_bytes(b"png")
+        os.utime(p, (1_700_000_000 + i, 1_700_000_000 + i))
+        pngs.append(p)
+
+    assert prune_preview_dir(keep=0, directory=tmp_path) == 0
+    assert len(list(tmp_path.glob("*.png"))) == 6
+
+    removed = prune_preview_dir(keep=3, directory=tmp_path)
+    assert removed == 3
+    remaining = sorted(p.name for p in tmp_path.glob("*.png"))
+    assert remaining == ["Graph1_1003.png", "Graph1_1004.png", "Graph1_1005.png"]
+    assert keep_note.exists()

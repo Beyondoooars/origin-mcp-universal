@@ -20,8 +20,24 @@ def env_float(name: str, default: float) -> float:
         return default
 
 
+def env_int(name: str, default: int, *, minimum: int = 0) -> int:
+    raw = os.environ.get(name, "").strip()
+    if not raw:
+        return default
+    try:
+        value = int(raw)
+        return value if value >= minimum else default
+    except ValueError:
+        return default
+
+
 def call_timeout_s() -> float:
     return env_float("ORIGIN_MCP_CALL_TIMEOUT", 120.0)
+
+
+def preview_keep_count() -> int:
+    """Maximum number of preview PNGs kept in preview_dir(); 0 disables pruning."""
+    return env_int("ORIGIN_MCP_PREVIEW_KEEP", 50, minimum=0)
 
 
 def state_dir() -> Path:
@@ -57,3 +73,32 @@ def preview_dir() -> Path:
     p = state_dir() / "preview"
     p.mkdir(parents=True, exist_ok=True)
     return p
+
+
+def prune_preview_dir(keep: int | None = None, directory: Path | None = None) -> int:
+    """Keep only the newest `keep` preview PNG files in `directory` (best-effort)."""
+    limit = preview_keep_count() if keep is None else keep
+    if limit <= 0:
+        return 0
+    folder = directory if directory is not None else preview_dir()
+    if not folder.exists() or not folder.is_dir():
+        return 0
+    entries: list[tuple[int, str, Path]] = []
+    for item in folder.iterdir():
+        try:
+            if item.is_symlink() or not item.is_file() or item.suffix.lower() != ".png":
+                continue
+            entries.append((item.stat().st_mtime_ns, item.name, item))
+        except OSError:
+            continue
+    if len(entries) <= limit:
+        return 0
+    entries.sort(key=lambda t: (t[0], t[1]), reverse=True)
+    removed = 0
+    for _, _, old_path in entries[limit:]:
+        try:
+            old_path.unlink()
+            removed += 1
+        except OSError:
+            continue
+    return removed

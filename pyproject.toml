@@ -4,15 +4,15 @@ build-backend = "hatchling.build"
 
 [project]
 name = "origin-mcp-universal"
-version = "0.1.1"
+version = "0.2.0"
 description = "Verification-first MCP server for local OriginLab Origin plotting on Windows"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
 authors = [{ name = "Origin MCP Universal contributors" }]
 dependencies = [
-  "mcp>=1.9.4,<2",
-  "pydantic>=2.10,<2.12",
+  "mcp>=1.25,<2",
+  "pydantic>=2.10,<3",
   "pandas>=2.2",
   "openpyxl>=3.1",
   "xlrd>=2.0",
@@ -21,8 +21,10 @@ dependencies = [
   "pywin32>=306; sys_platform == 'win32'",
 ]
 
-[project.optional-dependencies]
-dev = ["pytest>=8.0"]
+[dependency-groups]
+dev = [
+  "pytest>=8.0",
+]
 
 [project.scripts]
 origin-mcp-universal = "origin_mcp_universal.cli:main"

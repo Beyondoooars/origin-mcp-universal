@@ -1,0 +1,84 @@
+{
+  "ok": true,
+  "steps": [
+    {
+      "step": "status",
+      "connected": true,
+      "origin_version": "10.350229"
+    },
+    {
+      "step": "import",
+      "workbook": "Acceptance131",
+      "long_name": "Acceptance131955",
+      "rows": 7,
+      "cols": 2
+    },
+    {
+      "step": "inspect_worksheet",
+      "names": [
+        "Voltage",
+        "Current"
+      ]
+    },
+    {
+      "step": "plot",
+      "graph": "Graph1",
+      "plot_count": 1,
+      "plot_index": 0
+    },
+    {
+      "step": "inspect_graph",
+      "plot_count": 1
+    },
+    {
+      "step": "style_graph",
+      "x_title": "Voltage (V)",
+      "y_title": "Current (A)",
+      "x_limits": [
+        0.0,
+        3.0,
+        0.5
+      ],
+      "y_limits": [
+        0.0,
+        3.5,
+        0.5
+      ]
+    },
+    {
+      "step": "style_plot",
+      "color": "#0072b2",
+      "symbol_size": 7.5,
+      "line_width": 2.0
+    },
+    {
+      "step": "view_graph",
+      "image_path": "%LOCALAPPDATA%\\origin-mcp-universal\\preview\\Graph1_1797567605193.png",
+      "width": 900,
+      "height": 638
+    },
+    {
+      "step": "export_graph",
+      "path": "examples/basic/iv_curve.png",
+      "bytes": 16446,
+      "width": 1200,
+      "height": 850
+    },
+    {
+      "step": "save_project",
+      "path": "examples/basic/iv_curve.opju",
+      "bytes": 26224
+    },
+    {
+      "step": "error_path",
+      "code": "workbook_not_found",
+      "recoverable": true
+    },
+    {
+      "step": "overwrite_guard",
+      "code": "file_exists"
+    }
+  ],
+  "graph": "Graph1",
+  "workbook": "Acceptance131"
+}
